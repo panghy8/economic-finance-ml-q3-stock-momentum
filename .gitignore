@@ -1,0 +1,5 @@
+# 课程原始数据与本地缓存不上传
+data/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
