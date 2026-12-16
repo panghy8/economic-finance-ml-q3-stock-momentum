@@ -19,6 +19,7 @@ CLAUDE.md                           项目规则
 ```bash
 python scripts/build_notebook.py
 jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=2400 "第三题-股票动量的简单分析.ipynb"
+python scripts/verify_answers.py       # 核对作答区数值与产物一致（18 项）
 ```
 
 ## 主要结果

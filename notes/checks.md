@@ -67,6 +67,18 @@
 - [x] 图例注明各组合 — `label=c` — 同上
 - [x] 图像已保存 — `outputs/cumulative_hl_returns.png` — 同上
 
+## 文字作答区
+
+- [x] **第 1 小题**：目录结构、主要规则、规则文件/过程记录/迭代经验存放位置、
+      验证规则理解的做法、结果摘要 —— Notebook 第 1 小题作答区
+- [x] **作答区数值与产物一致** — `python scripts/verify_answers.py`，18 项断言全部通过
+
+## 规则文件验证
+
+- [x] 规则文件被独立读取后能答对实际场景问题 — 独立代理只读 `CLAUDE.md` 回答 6 题
+- [x] 规则文件被独立读取后能指出漏洞 — 指出 5 处未写清楚，据此补写规则
+- [x] 规则已被机器检查 — `notes/checks.md` 逐项断言 + `scripts/verify_answers.py`
+
 ## 交叉验证
 
 - [x] 与另一套独立实现逐月对比 H-L 序列 — 四条序列相关系数均 1.000000，最大绝对差 ≤ 1.1e-16 — `notes/ai-interaction-log.md`
