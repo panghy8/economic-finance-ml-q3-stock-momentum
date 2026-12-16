@@ -373,7 +373,7 @@ def build() -> None:
     first_code_idx = min(i for i, c in enumerate(nb.cells) if c.cell_type == "code")
     nb.cells.insert(first_code_idx, helper)
 
-    # 文字作答区：插到对应提示语所在的 markdown 之后（不改动题干本身）
+    # 文字作答区：直接追加到题面那个 markdown 单元格末尾（题干原文保留，作答紧跟其后）
     inserted = 0
     for marker, text in TEXT_ANSWERS.items():
         target = None
@@ -383,10 +383,11 @@ def build() -> None:
                 break
         if target is None:
             raise SystemExit(f"未找到文字作答区对应的 markdown：{marker[:30]}…")
-        pos = nb.cells.index(target) + 1
-        nb.cells.insert(pos, nbf.v4.new_markdown_cell(source=text))
+        original = "".join(target.source).rstrip()
+        # 题干提示语是引用块（> 开头），作答另起一级标题以区分层级
+        target.source = original + "\n\n---\n\n" + text + "\n"
         inserted += 1
-    print(f"已插入文字作答区 {inserted} 处")
+    print(f"已填写文字作答区 {inserted} 处")
 
     nbf.write(nb, TARGET)
     print(f"已生成 {TARGET}")
