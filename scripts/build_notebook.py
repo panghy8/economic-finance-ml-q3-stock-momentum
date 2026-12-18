@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import nbformat as nbf
@@ -37,25 +38,24 @@ answer(
 
 ```text
 第三题_股票动量分析/
-├── CLAUDE.md                    项目规则（处理顺序、填充口径、窗口定义、分组规则、结论边界）
-├── 第三题-股票动量的简单分析.ipynb 作答 Notebook，按题号顺序，保留全部实际输出
-├── data/4_stock_return_value.xlsx 课程原始数据（只读，不上传 GitHub）
-├── scripts/
-│   ├── core.py                  核心计算模块（读取、连续性检查、网格补齐、36 个月筛选、
-│   │                            阶段收益、多空组合、累计收益）
-│   └── build_notebook.py        从课程原题模板构建本 Notebook
-├── outputs/
-│   ├── hl_ports_monthly.csv     四条 H-L 序列 + 每月分组家数
-│   ├── cumulative_hl_returns.csv 四条累计收益序列
-│   └── cumulative_hl_returns.png 累计收益曲线
-├── notes/
-│   ├── task-brief.md            任务说明书（目标/上下文/约束/验证/输出）
-│   ├── ai-interaction-log.md    AI 交互记录（含问题定位与修正全过程）
-│   ├── checks.md                逐项检查清单（判断标准 + 依据位置）
-│   ├── lessons.md               迭代经验
-│   └── 人工复核记录.md            人工核对过程、发现的问题与结论边界
-├── logs/                        运行日志
-└── .gitignore                   排除 data/、缓存与日志
+├── CLAUDE.md              项目规则
+├── 第三题-股票动量的简单分析.ipynb   作答 Notebook
+├── data/                  课程原始数据（只读）
+├── scripts/               可重复执行的脚本
+│   ├── core.py            核心计算模块
+│   └── build_notebook.py  构建本 Notebook
+├── outputs/               组合序列、累计收益与曲线图
+│   ├── hl_ports_monthly.csv
+│   ├── cumulative_hl_returns.csv
+│   └── cumulative_hl_returns.png
+├── notes/                 任务书与过程材料
+│   ├── task-brief.md          任务说明书
+│   ├── ai-interaction-log.md  AI 交互记录
+│   ├── checks.md              检查清单
+│   ├── lessons.md             迭代经验
+│   └── 人工复核记录.md          人工核对记录
+├── logs/                  运行日志
+└── .gitignore             排除 data/ 与缓存
 ```
 
 **三处位置的具体分工**：
@@ -344,6 +344,41 @@ print(f"\\n图像已保存至 {OUTPUT / 'cumulative_hl_returns.png'}")
 )
 
 
+def _tables_to_lists(text: str) -> str:
+    """把 markdown 表格转成列表形式。
+
+    Jupyter 的 markdown 渲染器不解析引用块内的表格（会原样输出文本），
+    因此在引用块内用列表承载同样的信息。
+    """
+    lines = text.split("\n")
+    out: list[str] = []
+    i = 0
+    while i < len(lines):
+        ln = lines[i]
+        stripped = ln.lstrip("> ").strip()
+        nxt = lines[i + 1].lstrip("> ").strip() if i + 1 < len(lines) else ""
+        if stripped.startswith("|") and re.match(r"^\|?[\s:|-]+\|?$", nxt) and "-" in nxt:
+            header = [c.strip() for c in stripped.strip("|").split("|")]
+            i += 2
+            rows = []
+            while i < len(lines) and lines[i].lstrip("> ").strip().startswith("|"):
+                rows.append([c.strip() for c in lines[i].lstrip("> ").strip().strip("|").split("|")])
+                i += 1
+            out.append("")
+            for h in header:
+                out.append(f"**{h}**")
+            out.append("")
+            for r in rows:
+                out.append("- " + "；".join(
+                    f"**{h}**：{v}" if k == 0 else f"{h} {v}"
+                    for k, (h, v) in enumerate(zip(header, r))))
+            out.append("")
+            continue
+        out.append(ln)
+        i += 1
+    return "\n".join(out)
+
+
 def build() -> None:
     nb = nbf.read(TEMPLATE, as_version=4)
     code_cells = [c for c in nb.cells if c.cell_type == "code"]
@@ -384,8 +419,11 @@ def build() -> None:
         if target is None:
             raise SystemExit(f"未找到文字作答区对应的 markdown：{marker[:30]}…")
         original = "".join(target.source).rstrip()
-        # 题干提示语是引用块（> 开头），作答另起一级标题以区分层级
-        target.source = original + "\n\n---\n\n" + text + "\n"
+        # 题干的提示语本身是一个引用块（> 开头），作答续写在同一引用块内，
+        # 使作答落在该区块范围内，而不是另起一个段落。
+        text = _tables_to_lists(text)
+        quoted = "\n".join(("> " + ln if ln.strip() else ">") for ln in text.split("\n"))
+        target.source = original + "\n" + quoted + "\n"
         inserted += 1
     print(f"已填写文字作答区 {inserted} 处")
 
